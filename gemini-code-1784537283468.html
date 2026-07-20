@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>암기 마스터 Ultimate - 회독 누적 및 자동 오답 수집 시스템</title>
+    <style>
+        body { font-family: 'Malgun Gothic', sans-serif; max-width: 650px; margin: 40px auto; padding: 20px; background-color: #f7f9fa; color: #333; line-height: 1.6; }
+        .card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; border-top: 5px solid #4A90E2; position: relative; }
+        
+        .card-nav-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; font-size: 0.85rem; color: #888; }
+        .nav-arrow { cursor: pointer; padding: 4px 10px; background: #f0f4f8; border-radius: 6px; font-weight: bold; color: #555; transition: all 0.2s; user-select: none; }
+        .nav-arrow:hover { background: #e3f2fd; color: #1976d2; }
+        .nav-info { font-weight: bold; color: #666; }
+
+        /* ⚡ 누적 카운터 배지 스타일 */
+        .count-badge-line { font-size: 0.85rem; margin-bottom: 8px; font-weight: bold; text-align: center; }
+        .cnt-right { color: #1976d2; background: #e3f2fd; padding: 2px 6px; border-radius: 4px; }
+        .cnt-wrong { color: #c93b3b; background: #fff1f1; padding: 2px 6px; border-radius: 4px; margin-left: 5px; }
+
+        .quiz-container { min-height: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .quiz-text { font-size: 1.3rem; font-weight: bold; word-break: keep-all; margin-bottom: 15px; }
+        .keyword-area { font-size: 1.05rem; color: #555; background: #f0f4f8; padding: 8px 15px; border-radius: 6px; display: inline-block; margin-top: 5px; }
+        
+        .blind-word { background-color: #ffd4d4; color: #d32f2f; font-family: monospace; padding: 2px 6px; border-radius: 4px; font-weight: bold; border-bottom: 2px solid #d32f2f; margin: 0 2px; }
+        .revealed-word { background-color: #e6ffed; color: #28a745; border-bottom: 2px solid #28a745; }
+
+        .btn-group { display: flex; gap: 10px; margin-top: 20px; }
+        button { padding: 12px; font-size: 1rem; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: all 0.2s; }
+        .btn-next { background-color: #4A90E2; color: white; flex: 2; }
+        .btn-hint { background-color: #F5A623; color: white; flex: 1; }
+        .btn-wrong { background-color: #E24A4A; color: white; flex: 2; }
+        .btn-back { background-color: #6c757d; color: white; width: 100%; margin-bottom: 15px; }
+        button:hover { opacity: 0.9; transform: translateY(-1px); }
+        
+        .box-section { padding: 20px; border-radius: 12px; margin-top: 20px; }
+        .review-box { background: #fff1f1; border: 1px solid #ffcccc; }
+        .review-title { font-weight: bold; color: #c93b3b; margin-top: 0; display: flex; justify-content: space-between; align-items: center; }
+        .review-list { max-height: 200px; overflow-y: auto; padding-left: 0; margin-bottom: 0; list-style: none; }
+        .review-list li { margin-bottom: 8px; font-size: 0.95rem; display: flex; flex-direction: column; background: white; padding: 10px 12px; border-radius: 6px; border: 1px solid #ffe0e0; }
+        
+        .manage-box { background: #eef5fc; border: 1px solid #b2d4f5; }
+        .manage-title { font-weight: bold; color: #1976d2; margin-top: 0; display: flex; justify-content: space-between; align-items: center; }
+        .input-group { display: flex; gap: 8px; margin-bottom: 15px; }
+        .input-group input { flex: 1; padding: 10px; border: 1px solid #b2d4f5; border-radius: 6px; font-size: 0.95rem; }
+        
+        .pool-list { max-height: 250px; overflow-y: auto; padding-left: 0; margin-bottom: 0; list-style: none; }
+        .pool-list li { margin-bottom: 10px; font-size: 0.95rem; display: flex; flex-direction: column; background: white; padding: 12px; border-radius: 6px; border: 1px solid #d0e3f7; }
+
+        .item-main-row { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+        .quiz-clickable-title { cursor: pointer; padding: 2px 4px; border-radius: 4px; transition: background 0.2s; }
+        .quiz-clickable-title:hover { background-color: #e3f2fd; color: #1976d2; text-decoration: underline; }
+
+        .keyword-manage-row { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #e2e8f0; display: flex; flex-direction: column; gap: 5px; }
+        .keyword-badges { display: flex; flex-wrap: wrap; gap: 5px; }
+        .keyword-badge { background: #edf2f7; color: #4a5568; padding: 2px 6px; border-radius: 4px; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 4px; }
+        .keyword-del-btn { cursor: pointer; color: #e53e3e; font-weight: bold; }
+
+        .time-badge { font-size: 0.75rem; color: #718096; background: #edf2f7; padding: 2px 6px; border-radius: 4px; margin-left: 6px; font-weight: normal; vertical-align: middle; }
+
+        .btn-action { color: white; padding: 10px 16px; font-size: 0.95rem; background-color: #1976d2; }
+        .delete-item-btn { font-size: 0.75rem; background-color: #f7ecec; color: #c93b3b; border: 1px solid #eebbba; padding: 4px 8px; border-radius: 4px; cursor: pointer; }
+        .delete-item-btn:hover { background-color: #e24A4A; color: white; }
+        .remove-pool-btn { font-size: 0.75rem; background-color: #f0f4f8; color: #555; border: 1px solid #ccc; padding: 4px 8px; border-radius: 4px; cursor: pointer; }
+        .remove-pool-btn:hover { background-color: #666; color: white; }
+        .clear-btn { font-size: 0.8rem; background: none; color: #c93b3b; border: 1px solid #c93b3b; padding: 2px 8px; border-radius: 4px; cursor: pointer; }
+        .btn-inline-manage { font-size: 0.75rem; background-color: #f8f9fa; border: 1px solid #ccc; color: #333; padding: 3px 6px; border-radius: 4px; font-weight: normal; margin-left: 5px; }
+        .btn-inline-manage:hover { background-color: #e2e6ea; }
+
+        .home-manage-section { background: #f0fdf4; border: 1px solid #bbf7d0; padding: 15px; border-radius: 10px; margin-bottom: 25px; }
+        
+        .unit-item-row { background: white; border: 2px solid #4A90E2; border-radius: 10px; margin-bottom: 12px; display: flex; flex-direction: column; padding: 12px 15px; transition: all 0.2s; }
+        .unit-item-row:hover { border-color: #1976d2; background-color: #f8fbfe; }
+        .unit-top-line { display: flex; width: 100%; justify-content: space-between; align-items: center; }
+        .unit-click-area { flex: 1; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: bold; color: #4A90E2; font-size: 1.1rem; }
+        .unit-control-area { display: flex; gap: 5px; margin-left: 15px; }
+        
+        .unit-stats-container { margin-top: 10px; width: 100%; }
+        .stats-bar-wrapper { width: 100%; height: 10px; background-color: #e2e8f0; border-radius: 5px; display: flex; overflow: hidden; }
+        .bar-right { background-color: #4A90E2; height: 100%; transition: width 0.3s; }
+        .bar-wrong { background-color: #E24A4A; height: 100%; transition: width 0.3s; }
+        .stats-text-line { display: flex; justify-content: space-between; font-size: 0.8rem; margin-top: 5px; color: #555; font-weight: bold; }
+        .text-blue { color: #1976d2; }
+        .text-red { color: #c93b3b; }
+
+        .hidden { display: none !important; }
+        .header-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .current-unit-badge { background: #e3f2fd; color: #1976d2; padding: 4px 10px; border-radius: 6px; font-size: 0.85rem; font-weight: bold; }
+        
+        /* ⚡ 특수 독립 단원용 스타일 */
+        .special-unit-row { border: 2px dashed #ff9800; background: #fffde7; }
+        .special-unit-row:hover { border-color: #e65100; background-color: #fffde7; }
+        .special-badge { background: #ff9800; color: white; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; margin-right: 5px; }
+    </style>
+</head>
+<body>
+
+    <!-- [화면 1] 단원 관리 및 선택 메인 화면 -->
+    <div id="homeScreen">
+        <h2>📚 단원 목록</h2>
+        <div class="home-manage-section">
+            <div style="font-weight: bold; color: #166534; margin-bottom: 8px; font-size: 0.95rem;">➕ 새로운 공부 단원 만들기</div>
+            <div class="input-group" style="margin-bottom:0;">
+                <input type="text" id="newUnitNameInput" placeholder="단원 이름을 입력하세요..." onkeyup="if(window.event.keyCode==13){createNewUnit()}">
+                <button class="btn-action" style="background-color: #166534;" onclick="createNewUnit()">단원 생성</button>
+            </div>
+        </div>
+        
+        <!-- ⚡ 특수 독립 단원이 렌더링될 영역 -->
+        <div id="specialUnitContainer"></div>
+        <hr style="border: 0; height: 1px; background: #ddd; margin: 20px 0;">
+        <div id="unitListContainer"></div>
+    </div>
+
+    <!-- [화면 2] 퀴즈 출제 및 내부 관리 화면 -->
+    <div id="quizScreen" class="hidden">
+        <div class="header-title">
+            <h2 style="margin:0;">📝 문제 풀기</h2>
+            <span class="current-unit-badge" id="badgeUnitName">단원 이름</span>
+        </div>
+        
+        <button class="btn-back" onclick="goToHome()">🏠 단원 목록으로 돌아가기</button>
+
+        <!-- 퀴즈 출력 카드 -->
+        <div class="card">
+            <div class="card-nav-bar">
+                <span class="nav-arrow" onclick="navigateQuiz('prev')" title="이전 문제 보기">◀ 이전 ( 단축키 ` )</span>
+                <span class="nav-info" id="quizProgressInfo">0 / 0</span>
+                <span class="nav-arrow" onclick="navigateQuiz('next')" title="다음 문제 보기">다음 ( 단축키 5 ) ▶</span>
+            </div>
+
+            <!-- ⚡ 실시간 상단 누적 카운터 줄 추가 -->
+            <div class="count-badge-line" id="quizCountLine">
+                <span class="cnt-right">🟢 아는 횟수: 0회</span>
+                <span class="cnt-wrong">🔴 모르는 횟수: 0회</span>
+            </div>
+
+            <div class="quiz-container">
+                <div class="quiz-text" id="quizDisplay">문제가 없습니다.</div>
+                <div class="keyword-area" id="keywordDisplay"></div>
+            </div>
+            
+            <div class="btn-group">
+                <button class="btn-hint" onclick="revealOneHint()">💡 힌트 (1)</button>
+                <button class="btn-wrong" onclick="markAsWrong()">이 문제 모름 (2)</button>
+                <button class="btn-next" onclick="markAsRightAndNext()">다음 문제 👉 (3)</button>
+            </div>
+        </div>
+
+        <!-- 문제 은행 관리 섹션 -->
+        <div class="box-section manage-box" id="manageBoxSection">
+            <div class="manage-title">⚙️ 이 단원의 문제 및 필수 키워드 관리 (클릭 시 해당 문제로 이동)</div>
+            <div class="input-group">
+                <input type="text" id="newQuizInput" placeholder="새로운 문제를 입력하세요..." onkeyup="if(window.event.keyCode==13){addNewQuiz()}">
+                <button class="btn-action" onclick="addNewQuiz()">문제 추가</button>
+            </div>
+            <ul class="pool-list" id="poolList"></ul>
+        </div>
+
+        <!-- 미암기 리스트 섹션 -->
+        <div class="box-section review-box">
+            <div class="review-title">
+                <span>❌ 아직 잘 모르는 문제 목록 (<span id="wrongCount">0</span>)</span>
+                <button class="clear-btn" id="clearWrongBtn" onclick="clearWrongList()">전체 비우기</button>
+            </div>
+            <ul class="review-list" id="wrongList"></ul>
+        </div>
+    </div>
+
+    <script>
+        // 기본 데이터 설정 (⚡ 누적 카운트 필드 rightCount, wrongCount 기본값 0 추가)
+        const defaultUnits = [
+            { id: 1, name: "제4단원: 토지가치 평가 (공시지가기준법)", quizzes: [
+                { id: "q1", text: "공시지가기준법으로 토지를 평가할 때 거쳐야 하는 4대 수정 및 요인비교 항목은?", keywords: ["시점수정", "지역요인", "개별요인", "그밖의요인"], timestamp: null, rightCount: 0, wrongCount: 0 }
+            ]},
+            { id: 2, name: "제6단원: 보상평가 실무 (잔여지 및 손실보상)", quizzes: [
+                { id: "q2", text: "잔여지 손실보상 및 매수청구의 판단 기준이 되는 핵심 요건은?", keywords: ["가치하락", "공사비용", "이용곤란"], timestamp: null, rightCount: 0, wrongCount: 0 }
+            ]}
+        ];
+
+        let masterUnits = [];        
+        let wrongQuizzesByUnit = {};  
+        let currentUnitId = null; 
+        
+        let currentQuizObj = null;  
+        let currentQuizIndex = -1; 
+        let hintRevealCount = 0;    
+
+        // ⚡ 2일 복습 단원용 가상 스냅샷 저장소
+        let specialUnitSnapshot = null; 
+
+        function getElapsedTimeText(timestamp) {
+            if (!timestamp) return "기록 없음";
+            const diff = Date.now() - timestamp;
+            const mins = Math.floor(diff / 60000);
+            if (mins < 1) return "방금 전";
+            if (mins < 60) return `${mins}분 전`;
+            const hours = Math.floor(mins / 60);
+            if (hours < 24) return `${hours}시간 전`;
+            const days = Math.floor(hours / 24);
+            return `${days}일 전`;
+        }
+
+        function getAverageTimeText(avgMs) {
+            if (!avgMs || avgMs <= 0) return "기록 없음";
+            const mins = Math.floor(avgMs / 60000);
+            if (mins < 1) return "방금 전";
+            if (mins < 60) return `평균 ${mins}분 전`;
+            const hours = Math.floor(mins / 60);
+            if (hours < 24) return `평균 ${hours}시간 전`;
+            const days = Math.floor(hours / 24);
+            return `평균 ${days}일 전`;
+        }
+
+        function loadAllData() {
+            const savedUnits = localStorage.getItem("master_units_time_data");
+            if (savedUnits) {
+                masterUnits = JSON.parse(savedUnits);
+                // 혹시 기존 데이터에 누적 카운트 필드가 없으면 동적 보완
+                masterUnits.forEach(u => {
+                    u.quizzes.forEach(q => {
+                        if (q.rightCount === undefined) q.rightCount = 0;
+                        if (q.wrongCount === undefined) q.wrongCount = 0;
+                    });
+                });
+            } else {
+                masterUnits = defaultUnits;
+                saveUnitsData();
+            }
+
+            const savedWrong = localStorage.getItem("quiz_wrong_time_notes");
+            if (savedWrong) {
+                const parsed = JSON.parse(savedWrong);
+                for (const uId in parsed) {
+                    wrongQuizzesByUnit[uId] = new Set(parsed[uId]);
+                }
+            }
+        }
+
+        function saveUnitsData() {
+            localStorage.setItem("master_units_time_data", JSON.stringify(masterUnits));
+        }
+
+        function saveWrongData() {
+            const dataToSave = {};
+            for (const uId in wrongQuizzesByUnit) {
+                dataToSave[uId] = Array.from(wrongQuizzesByUnit[uId]);
+            }
+            localStorage.setItem("quiz_wrong_time_notes", JSON.stringify(dataToSave));
+        }
+
+        // ⚡ 최근 2일(48시간) 간의 오답을 스캔하여 독립단어/문제 리스트 생성하는 핵심 함수
+        function buildSpecialUnit() {
+            const now = Date.now();
+            const twoDaysInMs = 2 * 24 * 60 * 60 * 1000;
+            let collectedQuizzes = [];
+
+            masterUnits.forEach(unit => {
+                const wrongSet = wrongQuizzesByUnit[unit.id] || new Set();
+                unit.quizzes.forEach(quiz => {
+                    // 조건: 미암기 상태이면서 & 마지막 조작 타임스탬프가 48시간 이내인 것
+                    if (wrongSet.has(quiz.id) && quiz.timestamp && (now - quiz.timestamp <= twoDaysInMs)) {
+                        // 원본 참조와 함께 깊은 복사 방지(카운터 공유용 parentUnitId 매핑)
+                        collectedQuizzes.push({
+                            ...quiz,
+                            parentUnitId: unit.id
+                        });
+                    }
+                });
+            });
+
+            specialUnitSnapshot = {
+                id: "special_2days",
+                name: "⚡ 최근 2일 폭풍복습 단원 (오답 자동수집)",
+                quizzes: collectedQuizzes
+            };
+        }
+
+        function initHome() {
+            loadAllData();
+            buildSpecialUnit(); // 메인 진입시 자동수집단원 빌드
+
+            // 1. 특수 독립 단원 렌더링
+            const specialContainer = document.getElementById("specialUnitContainer");
+            specialContainer.innerHTML = "";
+            
+            const spUnit = specialUnitSnapshot;
+            const spTotal = spUnit.quizzes.length;
+            
+            const spRow = document.createElement("div");
+            spRow.className = "unit-item-row special-unit-row";
+            
+            const spTopLine = document.createElement("div");
+            spTopLine.className = "unit-top-line";
+            
+            const spClickArea = document.createElement("div");
+            spClickArea.className = "unit-click-area";
+            spClickArea.style.color = "#e65100";
+            spClickArea.innerHTML = `
+                <span><span class="special-badge">HOT</span>${spUnit.name}</span>
+                <span style="font-size:0.85rem; color:#e65100; margin-left: 10px;">(수집됨: ${spTotal}개)</span>
+            `;
+            spClickArea.onclick = () => startUnit("special_2days");
+            
+            spTopLine.appendChild(spClickArea);
+            spRow.appendChild(spTopLine);
+
+            const spStatsContainer = document.createElement("div");
+            spStatsContainer.className = "unit-stats-container";
+            if(spTotal > 0) {
+                spStatsContainer.innerHTML = `
+                    <div class="stats-bar-wrapper">
+                        <div class="bar-wrong" style="width: 100%;"></div>
+                    </div>
+                    <div class="stats-text-line">
+                        <span class="text-red">🔥 48시간 이내 틀린 단어들만 모아 집중 격파하는 모드입니다.</span>
+                    </div>
+                `;
+            } else {
+                spStatsContainer.innerHTML = `
+                    <div class="stats-bar-wrapper"></div>
+                    <div class="stats-text-line" style="color: #888;">최근 2일간 틀린 문제가 없습니다. 클린한 상태!</div>
+                `;
+            }
+            spRow.appendChild(spStatsContainer);
+            specialContainer.appendChild(spRow);
+
+            // 2. 일반 단원 리스트 렌더링
+            const container = document.getElementById("unitListContainer");
+            container.innerHTML = "";
+
+            if (masterUnits.length === 0) {
+                container.innerHTML = "<p style='text-align:center; color:#888; margin-top:30px;'>생성된 단원이 없습니다. 상단에서 직접 단원을 만들어보세요!</p>";
+                return;
+            }
+
+            masterUnits.forEach(unit => {
+                const wrongSet = wrongQuizzesByUnit[unit.id] || new Set();
+                const totalCount = unit.quizzes.length;
+                const wrongCount = wrongSet.size;
+                const rightCount = totalCount - wrongCount;
+
+                const rightPercent = totalCount > 0 ? Math.round((rightCount / totalCount) * 100) : 0;
+                const wrongPercent = totalCount > 0 ? Math.round((wrongCount / totalCount) * 100) : 0;
+
+                let totalRightTimeDiff = 0;
+                let totalWrongTimeDiff = 0;
+                let rightTimeCount = 0;
+                let wrongTimeCount = 0;
+                const now = Date.now();
+
+                unit.quizzes.forEach(quiz => {
+                    if (quiz.timestamp) {
+                        const diff = now - quiz.timestamp;
+                        if (wrongSet.has(quiz.id)) {
+                            totalWrongTimeDiff += diff;
+                            wrongTimeCount++;
+                        } else {
+                            totalRightTimeDiff += diff;
+                            rightTimeCount++;
+                        }
+                    }
+                });
+
+                const avgRightTime = rightTimeCount > 0 ? (totalRightTimeDiff / rightTimeCount) : 0;
+                const avgWrongTime = wrongTimeCount > 0 ? (totalWrongTimeDiff / wrongTimeCount) : 0;
+
+                const row = document.createElement("div");
+                row.className = "unit-item-row";
+
+                const topLine = document.createElement("div");
+                topLine.className = "unit-top-line";
+
+                const clickArea = document.createElement("div");
+                clickArea.className = "unit-click-area";
+                clickArea.innerHTML = `
+                    <span>${unit.name}</span>
+                    <span style="font-size:0.85rem; color:#666; margin-left: 10px;">(총 ${totalCount}개)</span>
+                `;
+                clickArea.onclick = () => startUnit(unit.id);
+
+                const controlArea = document.createElement("div");
+                controlArea.className = "unit-control-area";
+
+                const editBtn = document.createElement("button");
+                editBtn.className = "btn-inline-manage";
+                editBtn.innerText = "✏️";
+                editBtn.onclick = (e) => { e.stopPropagation(); renameUnit(unit.id, unit.name); };
+
+                const delBtn = document.createElement("button");
+                delBtn.className = "btn-inline-manage";
+                delBtn.style.color = "#c93b3b";
+                delBtn.innerText = "🗑️";
+                delBtn.onclick = (e) => { e.stopPropagation(); deleteUnit(unit.id); };
+
+                controlArea.appendChild(editBtn);
+                controlArea.appendChild(delBtn);
+                topLine.appendChild(clickArea);
+                topLine.appendChild(controlArea);
+
+                const statsContainer = document.createElement("div");
+                statsContainer.className = "unit-stats-container";
+                
+                if (totalCount > 0) {
+                    statsContainer.innerHTML = `
+                        <div class="stats-bar-wrapper">
+                            <div class="bar-right" style="width: ${rightPercent}%;"></div>
+                            <div class="bar-wrong" style="width: ${wrongPercent}%;"></div>
+                        </div>
+                        <div class="stats-text-line">
+                            <span class="text-blue">🔷 아는 것: ${rightPercent}% (${getAverageTimeText(avgRightTime)})</span>
+                            <span class="text-red">🔺 모르는 것: ${wrongPercent}% (${getAverageTimeText(avgWrongTime)})</span>
+                        </div>
+                    `;
+                } else {
+                    statsContainer.innerHTML = `
+                        <div class="stats-bar-wrapper"></div>
+                        <div class="stats-text-line" style="color: #aaa;">등록된 문제가 없어 통계가 잡히지 않습니다.</div>
+                    `;
+                }
+
+                row.appendChild(topLine);
+                row.appendChild(statsContainer);
+                container.appendChild(row);
+            });
+        }
+
+        function createNewUnit() {
+            const input = document.getElementById("newUnitNameInput");
+            const name = input.value.trim();
+            if (!name) return;
+            if (masterUnits.some(u => u.name === name)) { alert("이미 존재합니다."); return; }
+
+            const newId = masterUnits.length > 0 ? Math.max(...masterUnits.map(u => u.id)) + 1 : 1;
+            masterUnits.push({ id: newId, name: name, quizzes: [] });
+            wrongQuizzesByUnit[newId] = new Set();
+
+            saveUnitsData(); saveWrongData(); initHome();
+            input.value = "";
+        }
+
+        function renameUnit(unitId, currentName) {
+            const newName = prompt("변경할 단원 이름을 입력하세요:", currentName);
+            if (!newName || !newName.trim()) return;
+            const target = masterUnits.find(u => u.id === unitId);
+            if (target) { target.name = newName.trim(); saveUnitsData(); initHome(); }
+        }
+
+        function deleteUnit(unitId) {
+            const target = masterUnits.find(u => u.id === unitId);
+            if (target && confirm(`'${target.name}' 단원을 완전히 삭제하시겠습니까?`)) {
+                masterUnits = masterUnits.filter(u => u.id !== unitId);
+                delete wrongQuizzesByUnit[unitId];
+                saveUnitsData(); saveWrongData(); initHome();
+            }
+        }
+
+        function startUnit(unitId) {
+            currentUnitId = unitId;
+            document.getElementById("homeScreen").classList.add("hidden");
+            document.getElementById("quizScreen").classList.remove("hidden");
+            
+            // ⚡ 오답 은행 관리 상자 분기처리 (특수 수집단원은 단어 임의 수정/추가 금지)
+            const manageBox = document.getElementById("manageBoxSection");
+            const clearBtn = document.getElementById("clearWrongBtn");
+
+            if (unitId === "special_2days") {
+                document.getElementById("badgeUnitName").innerText = specialUnitSnapshot.name;
+                manageBox.classList.add("hidden");
+                clearBtn.classList.add("hidden");
+            } else {
+                const targetUnit = masterUnits.find(u => u.id === unitId);
+                document.getElementById("badgeUnitName").innerText = targetUnit.name;
+                manageBox.classList.remove("hidden");
+                clearBtn.classList.remove("hidden");
+                if (!wrongQuizzesByUnit[unitId]) wrongQuizzesByUnit[unitId] = new Set();
+            }
+            
+            currentQuizIndex = 0;
+            updatePoolListDisplay(); updateWrongListDisplay(); showQuizByIndex();
+        }
+
+        function goToHome() {
+            document.getElementById("quizScreen").classList.add("hidden");
+            document.getElementById("homeScreen").classList.remove("hidden");
+            currentUnitId = null;
+            currentQuizIndex = -1;
+            initHome();
+        }
+
+        // ⚡ 원본 masterUnits 내부의 특정 퀴즈 객체를 찾아 리턴하는 헬퍼 함수
+        function findOriginalQuiz(uId, qId) {
+            const unit = masterUnits.find(u => u.id == uId);
+            if(unit) {
+                return unit.quizzes.find(q => q.id === qId);
+            }
+            return null;
+        }
+
+        function showQuizByIndex() {
+            let pool = [];
+            if (currentUnitId === "special_2days") {
+                pool = specialUnitSnapshot.quizzes;
+            } else {
+                const targetUnit = masterUnits.find(u => u.id === currentUnitId);
+                if (targetUnit) pool = targetUnit.quizzes;
+            }
+
+            const infoElement = document.getElementById("quizProgressInfo");
+            const countLine = document.getElementById("quizCountLine");
+
+            if (pool.length === 0) {
+                currentQuizObj = null;
+                currentQuizIndex = -1;
+                document.getElementById("quizDisplay").innerText = "출제할 문제가 없습니다.";
+                document.getElementById("keywordDisplay").innerHTML = "";
+                infoElement.innerText = "0 / 0";
+                countLine.innerHTML = `<span class="cnt-right">🟢 아는 횟수: 0회</span><span class="cnt-wrong">🔴 모르는 횟수: 0회</span>`;
+                return;
+            }
+
+            if (currentQuizIndex < 0) currentQuizIndex = 0;
+            if (currentQuizIndex >= pool.length) currentQuizIndex = pool.length - 1;
+
+            currentQuizObj = pool[currentQuizIndex];
+            hintRevealCount = 0; 
+
+            infoElement.innerText = `${currentQuizIndex + 1} / ${pool.length}`;
+            document.getElementById("quizDisplay").innerText = currentQuizObj.text;
+
+            // ⚡ 실시간 상단 메인 화면에 앎/모름 누적 숫자 렌더링
+            countLine.innerHTML = `
+                <span class="cnt-right">🟢 아는 횟수: ${currentQuizObj.rightCount || 0}회</span>
+                <span class="cnt-wrong">🔴 모르는 횟수: ${currentQuizObj.wrongCount || 0}회</span>
+            `;
+
+            renderBlindKeywords();
+        }
+
+        function selectQuizDirectly(quizId) {
+            let pool = [];
+            if (currentUnitId === "special_2days") {
+                pool = specialUnitSnapshot.quizzes;
+            } else {
+                const targetUnit = masterUnits.find(u => u.id === currentUnitId);
+                if (targetUnit) pool = targetUnit.quizzes;
+            }
+            
+            const idx = pool.findIndex(q => q.id === quizId);
+            if (idx !== -1) {
+                currentQuizIndex = idx;
+                showQuizByIndex();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function navigateQuiz(direction) {
+            let pool = [];
+            if (currentUnitId === "special_2days") {
+                pool = specialUnitSnapshot.quizzes;
+            } else {
+                const targetUnit = masterUnits.find(u => u.id === currentUnitId);
+                if (targetUnit) pool = targetUnit.quizzes;
+            }
+
+            if (pool.length === 0) return;
+
+            if (direction === 'prev') {
+                if (currentQuizIndex > 0) {
+                    currentQuizIndex--;
+                    showQuizByIndex();
+                } else {
+                    alert("첫 번째 문제입니다.");
+                }
+            } else if (direction === 'next') {
+                if (currentQuizIndex < pool.length - 1) {
+                    currentQuizIndex++;
+                    showQuizByIndex();
+                } else {
+                    alert("마지막 문제입니다.");
+                }
+            }
+        }
+
+        function renderBlindKeywords() {
+            const displayArea = document.getElementById("keywordDisplay");
+            if (!currentQuizObj.keywords || currentQuizObj.keywords.length === 0) {
+                displayArea.innerHTML = "<span style='color:#999; font-size:0.9rem;'>필수 키워드가 지정되지 않은 문제입니다.</span>";
+                return;
+            }
+
+            let html = "<div style='margin-bottom:5px; font-weight:bold; font-size:0.9rem; color:#666;'>🔑 필수 키워드 맞추기 (단축키: 1번 힌트)</div>";
+            currentQuizObj.keywords.forEach((word, index) => {
+                if (index < hintRevealCount) {
+                    html += `<span class="blind-word revealed-word">${word}</span>`;
+                } else {
+                    let stars = "*".repeat(word.length);
+                    html += `<span class="blind-word">${stars}</span>`;
+                }
+            });
+            displayArea.innerHTML = html;
+        }
+
+        function revealOneHint() {
+            if (!currentQuizObj || !currentQuizObj.keywords || currentQuizObj.keywords.length === 0) return;
+            if (hintRevealCount >= currentQuizObj.keywords.length) {
+                alert("모든 필수 키워드가 이미 공개되었습니다!");
+                return;
+            }
+            hintRevealCount++;
+            renderBlindKeywords();
+        }
+
+        function markAsWrong() {
+            if (!currentQuizObj || currentUnitId === null) return;
+            
+            // ⚡ 누적 모르는 카운터 증가 분기
+            if (currentUnitId === "special_2days") {
+                const orig = findOriginalQuiz(currentQuizObj.parentUnitId, currentQuizObj.id);
+                if(orig) {
+                    orig.wrongCount = (orig.wrongCount || 0) + 1;
+                    orig.timestamp = Date.now();
+                }
+                currentQuizObj.wrongCount = (currentQuizObj.wrongCount || 0) + 1; 
+                currentQuizObj.timestamp = Date.now();
+            } else {
+                currentQuizObj.wrongCount = (currentQuizObj.wrongCount || 0) + 1;
+                currentQuizObj.timestamp = Date.now();
+                wrongQuizzesByUnit[currentUnitId].add(currentQuizObj.id);
+            }
+
+            saveUnitsData();
+            saveWrongData();
+            
+            updatePoolListDisplay();
+            updateWrongListDisplay();
+            
+            // 다음 문제 이동 처리
+            let totalLen = 0;
+            if (currentUnitId === "special_2days") totalLen = specialUnitSnapshot.quizzes.length;
+            else totalLen = masterUnits.find(u => u.id === currentUnitId).quizzes.length;
+
+            if (currentQuizIndex < totalLen - 1) {
+                currentQuizIndex++;
+            }
+            showQuizByIndex();
+        }
+
+        function markAsRightAndNext() {
+            if (!currentQuizObj || currentUnitId === null) return;
+
+            let targetUnitId = (currentUnitId === "special_2days") ? currentQuizObj.parentUnitId : currentUnitId;
+
+            // ⚡ 누적 아는 카운터 증가 및 오답 제거 분기
+            if (currentUnitId === "special_2days") {
+                const orig = findOriginalQuiz(currentQuizObj.parentUnitId, currentQuizObj.id);
+                if(orig) {
+                    orig.rightCount = (orig.rightCount || 0) + 1;
+                    orig.timestamp = Date.now();
+                }
+                currentQuizObj.rightCount = (currentQuizObj.rightCount || 0) + 1;
+                currentQuizObj.timestamp = Date.now();
+            } else {
+                currentQuizObj.rightCount = (currentQuizObj.rightCount || 0) + 1;
+                currentQuizObj.timestamp = Date.now();
+            }
+
+            if (wrongQuizzesByUnit[targetUnitId] && wrongQuizzesByUnit[targetUnitId].has(currentQuizObj.id)) {
+                wrongQuizzesByUnit[targetUnitId].delete(currentQuizObj.id);
+                saveWrongData();
+            }
+
+            saveUnitsData();
+            updatePoolListDisplay();
+            updateWrongListDisplay();
+
+            let poolLen = 0;
+            if (currentUnitId === "special_2days") poolLen = specialUnitSnapshot.quizzes.length;
+            else poolLen = masterUnits.find(u => u.id === currentUnitId).quizzes.length;
+
+            if (currentQuizIndex < poolLen - 1) {
+                currentQuizIndex++;
+                showQuizByIndex();
+            } else {
+                alert("마지막 문제입니다. 첫 문제로 돌아갑니다.");
+                currentQuizIndex = 0;
+                showQuizByIndex();
+            }
+        }
+
+        function addNewQuiz() {
+            if (currentUnitId === "special_2days") return;
+            const input = document.getElementById("newQuizInput");
+            const text = input.value.trim();
+            if (!text) return;
+
+            const targetUnit = masterUnits.find(u => u.id === currentUnitId);
+            const newQuizId = "q_" + Date.now();
+            
+            targetUnit.quizzes.push({
+                id: newQuizId,
+                text: text,
+                keywords: [],
+                timestamp: null,
+                rightCount: 0,
+                wrongCount: 0
+            });
+
+            saveUnitsData();
+            updatePoolListDisplay();
+            
+            if (currentQuizIndex === -1) {
+                currentQuizIndex = 0;
+                showQuizByIndex();
+            }
+
+            input.value = "";
+            input.focus();
+        }
+
+        function removeQuizFromPool(quizId) {
+            if (currentUnitId === "special_2days") return;
+            const targetUnit = masterUnits.find(u => u.id === currentUnitId);
+            if (confirm("이 문제를 삭제하시겠습니까?")) {
+                targetUnit.quizzes = targetUnit.quizzes.filter(q => q.id !== quizId);
+                saveUnitsData();
+
+                if (wrongQuizzesByUnit[currentUnitId].has(quizId)) {
+                    wrongQuizzesByUnit[currentUnitId].delete(quizId);
+                    saveWrongData();
+                }
+
+                updatePoolListDisplay(); updateWrongListDisplay();
+                if (currentQuizIndex >= targetUnit.quizzes.length) {
+                    currentQuizIndex = targetUnit.quizzes.length - 1;
+                }
+                showQuizByIndex();
+            }
+        }
+
+        function addKeywordToQuiz(quizId) {
+            if (currentUnitId === "special_2days") return;
+            const input = document.getElementById(`kwInput_${quizId}`);
+            const word = input.value.trim();
+            if (!word) return;
+
+            const targetUnit = masterUnits.find(u => u.id === currentUnitId);
+            const quiz = targetUnit.quizzes.find(q => q.id === quizId);
+            
+            if (quiz) {
+                if (quiz.keywords.includes(word)) { alert("이미 등록된 키워드입니다."); return; }
+                quiz.keywords.push(word);
+                saveUnitsData();
+                updatePoolListDisplay();
+                if (currentQuizObj && currentQuizObj.id === quizId) renderBlindKeywords();
+            }
+            
+            const renewedInput = document.getElementById(`kwInput_${quizId}`);
+            if (renewedInput) { renewedInput.value = ""; renewedInput.focus(); }
+        }
+
+        function removeKeywordFromQuiz(quizId, word) {
+            if (currentUnitId === "special_2days") return;
+            const targetUnit = masterUnits.find(u => u.id === currentUnitId);
+            const quiz = targetUnit.quizzes.find(q => q.id === quizId);
+            if (quiz) {
+                quiz.keywords = quiz.keywords.filter(w => w !== word);
+                saveUnitsData();
+                updatePoolListDisplay();
+                if (currentQuizObj && currentQuizObj.id === quizId) {
+                    if (hintRevealCount > 0) hintRevealCount--;
+                    renderBlindKeywords();
+                }
+            }
+        }
+
+        function deleteWrongItem(quizId) {
+            let targetUnitId = currentUnitId;
+            if (currentUnitId === "special_2days") {
+                // 특수 단원일 경우 해당 문제의 원래 소속 부모 단원을 추적
+                const targetQuiz = specialUnitSnapshot.quizzes.find(q => q.id === quizId);
+                if (targetQuiz) targetUnitId = targetQuiz.parentUnitId;
+            }
+
+            if (wrongQuizzesByUnit[targetUnitId]) {
+                const quiz = findOriginalQuiz(targetUnitId, quizId);
+                if (quiz) {
+                    quiz.rightCount = (quiz.rightCount || 0) + 1; // 앎을 눌렀으므로 정답 카운터 동적 반영
+                    quiz.timestamp = Date.now();
+                }
+                wrongQuizzesByUnit[targetUnitId].delete(quizId);
+                saveWrongData();
+                saveUnitsData();
+
+                // 만약 특수모드였으면 특수 스냅샷 리스트에서도 실시간으로 제외해 줌
+                if (currentUnitId === "special_2days") {
+                    specialUnitSnapshot.quizzes = specialUnitSnapshot.quizzes.filter(q => q.id !== quizId);
+                }
+
+                updatePoolListDisplay();
+                updateWrongListDisplay();
+                showQuizByIndex();
+            }
+        }
+
+        function clearWrongList() {
+            if (currentUnitId === "special_2days") return;
+            if (currentUnitId !== null && wrongQuizzesByUnit[currentUnitId] && confirm("오답 리스트를 전부 비우시겠습니까?")) {
+                const targetUnit = masterUnits.find(u => u.id === currentUnitId);
+                wrongQuizzesByUnit[currentUnitId].forEach(quizId => {
+                    const quiz = targetUnit.quizzes.find(q => q.id === quizId);
+                    if (quiz) {
+                        quiz.rightCount = (quiz.rightCount || 0) + 1;
+                        quiz.timestamp = Date.now();
+                    }
+                });
+                saveUnitsData();
+                wrongQuizzesByUnit[currentUnitId].clear();
+                saveWrongData();
+                updatePoolListDisplay();
+                updateWrongListDisplay();
+                showQuizByIndex();
+            }
+        }
+
+        function updatePoolListDisplay() {
+            const poolList = document.getElementById("poolList");
+            poolList.innerHTML = "";
+            if (currentUnitId === "special_2days") return; // 특수모드는 풀 리스트 관리 안함
+
+            const targetUnit = masterUnits.find(u => u.id === currentUnitId);
+            if (!targetUnit) return;
+            
+            targetUnit.quizzes.forEach(quiz => {
+                const li = document.createElement("li");
+                const timeText = getElapsedTimeText(quiz.timestamp);
+                
+                const mainRow = document.createElement("div");
+                mainRow.className = "item-main-row";
+                mainRow.innerHTML = `
+                    <div>
+                        <span class="quiz-clickable-title" onclick="selectQuizDirectly('${quiz.id}')">▶ ${quiz.text}</span>
+                        <span style="font-size:0.75rem; font-weight:bold; margin-left:5px; color:#4A90E2;">(🟢${quiz.rightCount || 0} 🔴${quiz.wrongCount || 0})</span>
+                        <span class="time-badge">(${timeText})</span>
+                    </div>
+                    <button class="remove-pool-btn" onclick="removeQuizFromPool('${quiz.id}')">삭제</button>
+                `;
+
+                const kwRow = document.createElement("div");
+                kwRow.className = "keyword-manage-row";
+                const badgesContainer = document.createElement("div");
+                badgesContainer.className = "keyword-badges";
+                
+                if (quiz.keywords && quiz.keywords.length > 0) {
+                    quiz.keywords.forEach(word => {
+                        const badge = document.createElement("span");
+                        badge.className = "keyword-badge";
+                        badge.innerHTML = `${word} <span class="keyword-del-btn" onclick="removeKeywordFromQuiz('${quiz.id}', '${word}')">×</span>`;
+                        badgesContainer.appendChild(badge);
+                    });
+                } else {
+                    badgesContainer.innerHTML = "<span style='font-size:0.8rem; color:#aaa;'>지정 키워드 없음</span>";
+                }
+
+                const kwInputGroup = document.createElement("div");
+                kwInputGroup.style.display = "flex"; kwInputGroup.style.gap = "5px"; kwInputGroup.style.marginTop = "5px";
+                kwInputGroup.innerHTML = `
+                    <input type="text" id="kwInput_${quiz.id}" placeholder="키워드 입력..." style="flex:1; padding:4px 8px; font-size:0.8rem; border:1px solid #ccc; border-radius:4px;" onkeyup="if(window.event.keyCode==13){addKeywordToQuiz('${quiz.id}')}">
+                    <button class="btn-action" style="padding:4px 10px; font-size:0.8rem; border-radius:4px;" onclick="addKeywordToQuiz('${quiz.id}')">추가</button>
+                `;
+
+                kwRow.appendChild(badgesContainer); kwRow.appendChild(kwInputGroup);
+                li.appendChild(mainRow); li.appendChild(kwRow);
+                poolList.appendChild(li);
+            });
+        }
+
+        function updateWrongListDisplay() {
+            const listElement = document.getElementById("wrongList");
+            listElement.innerHTML = "";
+            
+            let displayQuizzes = [];
+            if (currentUnitId === "special_2days") {
+                displayQuizzes = specialUnitSnapshot.quizzes;
+            } else {
+                const targetUnit = masterUnits.find(u => u.id === currentUnitId);
+                const currentWrongSet = wrongQuizzesByUnit[currentUnitId] || new Set();
+                if(targetUnit) {
+                    targetUnit.quizzes.forEach(q => {
+                        if(currentWrongSet.has(q.id)) displayQuizzes.push(q);
+                    });
+                }
+            }
+            
+            document.getElementById("wrongCount").innerText = displayQuizzes.length;
+
+            displayQuizzes.forEach(quiz => {
+                const li = document.createElement("li");
+                const timeText = getElapsedTimeText(quiz.timestamp);
+                const kwText = quiz.keywords && quiz.keywords.length > 0 ? quiz.keywords.join(", ") : "없음";
+                
+                li.innerHTML = `
+                    <div style="display:flex; justify-content:between; align-items:center; width:100%;">
+                        <div style="flex:1;">
+                            <span style="font-weight:bold; cursor:pointer;" onclick="selectQuizDirectly('${quiz.id}')">❌ ${quiz.text}</span>
+                            <span style="font-size:0.75rem; font-weight:bold; margin-left:5px; color:#E24A4A;">(🟢${quiz.rightCount || 0} 🔴${quiz.wrongCount || 0})</span>
+                            <span class="time-badge" style="background: #fed7d7; color: #c53030;">(${timeText})</span>
+                        </div>
+                        <button class="delete-item-btn" onclick="deleteWrongItem('${quiz.id}')">앎 ✔</button>
+                    </div>
+                    <div style="font-size:0.85rem; color:#666; margin-top:4px;">🔑 필수 키워드: <span style="color:#d32f2f; font-weight:bold;">${kwText}</span></div>
+                `;
+                listElement.appendChild(li);
+            });
+        }
+
+        document.addEventListener("keydown", function(event) {
+            if (currentUnitId === null) return;
+            if (event.target.tagName === "INPUT" || event.target.tagName === "TEXTAREA") return;
+
+            if (event.key === "1") { revealOneHint(); }
+            else if (event.key === "2") { markAsWrong(); }
+            else if (event.key === "3") { markAsRightAndNext(); }
+            else if (event.key === "`" || event.key === "~") { navigateQuiz('prev'); }
+            else if (event.key === "5") { navigateQuiz('next'); }
+        });
+
+        window.onload = initHome;
+    </script>
+</body>
+</html>
